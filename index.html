@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mapa Previdenciário — Análise de Auxílio-Acidente</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #1a1a2e; --ink-2: #3d3d5c; --ink-3: #7a7a9a;
+    --gold: #c8973a; --gold-light: #f5e9d0;
+    --white: #ffffff; --border: #e8e4dc; --surface: #f9f7f3;
+    --success-bg: #edf7f0; --success: #1e7c42;
+    --warn-bg: #fff8e6; --warn: #a06c00;
+    --danger-bg: #fdf0f0; --danger: #c0392b;
+    --info-bg: #eef4fb; --info: #1a5fa8;
+    --radius: 10px;
+    --shadow: 0 2px 16px rgba(26,26,46,0.08);
+    --shadow-lg: 0 8px 40px rgba(26,26,46,0.13);
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--surface); color: var(--ink);
+    min-height: 100vh; font-size: 15px; line-height: 1.6;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--ink); position: sticky; top: 0; z-index: 100;
+    border-bottom: 2px solid var(--gold);
+  }
+  .header-inner {
+    max-width: 900px; margin: 0 auto; padding: 0 24px;
+    height: 60px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .logo { display: flex; flex-direction: column; gap: 1px; }
+  .logo-mark { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--white); }
+  .logo-mark span { color: var(--gold); }
+  .logo-sub { font-size: 11px; color: var(--ink-3); letter-spacing: 1.5px; text-transform: uppercase; font-weight: 300; }
+  .header-badge {
+    font-size: 11px; color: rgba(255,255,255,0.45);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 5px;
+    padding: 4px 10px; letter-spacing: 0.3px;
+  }
+
+  /* STEPS BAR */
+  .steps-bar { background: var(--white); border-bottom: 1px solid var(--border); }
+  .steps-inner { max-width: 900px; margin: 0 auto; display: flex; overflow-x: auto; padding: 0 24px; }
+  .step-tab {
+    padding: 14px 20px; font-size: 12px; font-weight: 500; color: var(--ink-3);
+    border-bottom: 2px solid transparent; display: flex; align-items: center;
+    gap: 7px; white-space: nowrap; transition: color 0.2s, border-color 0.2s;
+  }
+  .step-tab.active { color: var(--ink); border-bottom-color: var(--gold); }
+  .step-tab.done { color: var(--ink-2); }
+  .step-num {
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--surface); border: 1.5px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 500; color: var(--ink-3);
+    flex-shrink: 0; transition: all 0.2s;
+  }
+  .step-tab.active .step-num { background: var(--gold); border-color: var(--gold); color: var(--white); }
+  .step-tab.done .step-num { background: var(--ink); border-color: var(--ink); color: var(--white); }
+
+  /* HERO */
+  .hero { background: var(--ink); padding: 48px 24px 56px; text-align: center; }
+  .hero-eyebrow {
+    display: inline-block; font-size: 11px; letter-spacing: 2px;
+    text-transform: uppercase; color: var(--gold); font-weight: 500;
+    margin-bottom: 16px; border: 1px solid rgba(200,151,58,0.35);
+    padding: 4px 14px; border-radius: 20px;
+  }
+  .hero h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(26px, 5vw, 42px); color: var(--white);
+    line-height: 1.15; margin-bottom: 14px; letter-spacing: -0.5px;
+  }
+  .hero h1 em { font-style: italic; color: var(--gold); }
+  .hero p { font-size: 15px; color: rgba(255,255,255,0.55); max-width: 520px; margin: 0 auto; line-height: 1.7; }
+
+  /* MAIN */
+  main { max-width: 900px; margin: 0 auto; padding: 32px 24px 80px; }
+
+  /* PROGRESS */
+  .progress-dots { display: flex; justify-content: center; gap: 6px; margin-bottom: 32px; }
+  .progress-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border); transition: background 0.3s; }
+  .progress-dot.active { background: var(--gold); }
+  .progress-dot.done { background: var(--ink); }
+
+  /* PANELS */
+  .panel { display: none; }
+  .panel.active { display: block; animation: fadeUp 0.3s ease; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* SECTION */
+  .section-label { font-size: 11px; letter-spacing: 1.8px; text-transform: uppercase; color: var(--gold); font-weight: 500; margin-bottom: 6px; }
+  .section-title { font-family: 'DM Serif Display', serif; font-size: 22px; color: var(--ink); margin-bottom: 6px; }
+  .section-desc { font-size: 14px; color: var(--ink-3); margin-bottom: 28px; line-height: 1.6; }
+
+  /* CARDS */
+  .card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 16px; box-shadow: var(--shadow); }
+  .card-title { font-size: 13px; font-weight: 500; color: var(--ink); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .card-icon { width: 26px; height: 26px; border-radius: 6px; background: var(--gold-light); display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; }
+
+  /* FORM */
+  label { display: block; font-size: 12px; font-weight: 500; color: var(--ink-2); margin-bottom: 6px; letter-spacing: 0.2px; }
+  input[type="text"], textarea, select {
+    width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: 7px;
+    font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--ink); background: var(--white);
+    transition: border-color 0.2s, box-shadow 0.2s; outline: none; resize: vertical;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(200,151,58,0.12); }
+  textarea { min-height: 160px; line-height: 1.6; }
+  .input-hint { font-size: 12px; color: var(--ink-3); margin-top: 5px; line-height: 1.5; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+  .tag { display: inline-block; font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 4px; background: var(--gold-light); color: var(--ink-2); margin-left: 6px; }
+
+  /* DOC TYPES */
+  .doc-types { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .doc-type-btn {
+    padding: 5px 13px; border: 1.5px solid var(--border); border-radius: 20px;
+    font-size: 12px; font-weight: 500; color: var(--ink-3);
+    background: transparent; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif;
+  }
+  .doc-type-btn:hover { border-color: var(--gold); color: var(--ink); }
+  .doc-type-btn.active { background: var(--gold-light); border-color: var(--gold); color: var(--ink); }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; padding: 11px 24px; border-radius: 8px;
+    font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500;
+    cursor: pointer; transition: all 0.2s; border: none; text-decoration: none;
+  }
+  .btn-primary { background: var(--ink); color: var(--white); }
+  .btn-primary:hover { background: var(--ink-2); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(26,26,46,0.2); }
+  .btn-gold { background: var(--gold); color: var(--white); }
+  .btn-gold:hover { background: #b8872a; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(200,151,58,0.3); }
+  .btn-outline { background: transparent; color: var(--ink-2); border: 1.5px solid var(--border); }
+  .btn-outline:hover { border-color: var(--ink-3); color: var(--ink); }
+  .btn-row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; flex-wrap: wrap; }
+
+  /* INFO BOX */
+  .info-box { border-radius: 8px; padding: 14px 16px; font-size: 13px; line-height: 1.6; margin-bottom: 16px; display: flex; gap: 10px; align-items: flex-start; }
+  .info-box.info { background: var(--info-bg); color: var(--info); border-left: 3px solid var(--info); }
+  .info-box.warn { background: var(--warn-bg); color: var(--warn); border-left: 3px solid var(--warn); }
+
+  /* LOADING */
+  .loading-overlay { display: none; position: fixed; inset: 0; background: rgba(26,26,46,0.7); z-index: 2000; align-items: center; justify-content: center; }
+  .loading-overlay.open { display: flex; }
+  .loading-card { background: var(--white); border-radius: 14px; padding: 36px 40px; text-align: center; max-width: 340px; width: 100%; box-shadow: var(--shadow-lg); }
+  .spinner { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--border); border-top-color: var(--gold); animation: spin 0.8s linear infinite; margin: 0 auto 20px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-title { font-family: 'DM Serif Display', serif; font-size: 18px; color: var(--ink); margin-bottom: 10px; }
+  .loading-step { font-size: 12px; color: var(--ink-3); opacity: 0.4; transition: opacity 0.4s; line-height: 2; }
+  .loading-step.active { opacity: 1; color: var(--gold); font-weight: 500; }
+  .loading-step.done { opacity: 0.6; }
+
+  /* RESULT */
+  .result-header { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 24px; margin-bottom: 20px; display: flex; gap: 16px; align-items: flex-start; box-shadow: var(--shadow); flex-wrap: wrap; }
+  .verdict-badge { flex-shrink: 0; padding: 8px 16px; border-radius: 7px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .verdict-badge.sim { background: var(--success-bg); color: var(--success); }
+  .verdict-badge.possivelmente { background: var(--warn-bg); color: var(--warn); }
+  .verdict-badge.nao { background: var(--danger-bg); color: var(--danger); }
+  .result-content { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); margin-bottom: 20px; }
+  .result-section { padding: 20px 24px; border-bottom: 1px solid var(--border); }
+  .result-section:last-child { border-bottom: none; }
+  .result-section-title { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gold); font-weight: 500; margin-bottom: 10px; }
+  .result-section-body { font-size: 14px; line-height: 1.75; color: var(--ink-2); white-space: pre-wrap; }
+
+  .copy-btn { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-3); background: none; border: 1px solid var(--border); border-radius: 6px; padding: 5px 12px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+  .copy-btn:hover { border-color: var(--gold); color: var(--ink); }
+  .disclaimer { font-size: 11px; color: var(--ink-3); line-height: 1.6; border-top: 1px solid var(--border); padding-top: 16px; margin-top: 24px; text-align: center; }
+
+  footer { background: var(--ink); padding: 24px; text-align: center; font-size: 12px; color: rgba(255,255,255,0.35); }
+  footer span { color: var(--gold); }
+
+  @media (max-width: 640px) { main { padding: 24px 16px 60px; } .hero { padding: 36px 16px 44px; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-mark">Mapa <span>Previdenciário</span></div>
+      <div class="logo-sub">Auxílio-Acidente · Art. 86</div>
+    </div>
+    <div class="header-badge">Análise por IA</div>
+  </div>
+</header>
+
+<div class="steps-bar">
+  <div class="steps-inner">
+    <div class="step-tab active" id="tab-1"><div class="step-num">1</div> Documentação</div>
+    <div class="step-tab" id="tab-2"><div class="step-num">2</div> Dados do Caso</div>
+    <div class="step-tab" id="tab-3"><div class="step-num">3</div> Análise</div>
+  </div>
+</div>
+
+<div class="hero">
+  <div class="hero-eyebrow">Art. 86 · Lei nº 8.213/1991</div>
+  <h1>Análise de <em>Auxílio-Acidente</em><br>com Inteligência Artificial</h1>
+  <p>Insira a documentação médica do seu cliente e obtenha um parecer técnico-jurídico completo, fundamentado no Anexo III do Decreto nº 3.048/1999.</p>
+</div>
+
+<main>
+  <div class="progress-dots">
+    <div class="progress-dot active" id="dot-1"></div>
+    <div class="progress-dot" id="dot-2"></div>
+    <div class="progress-dot" id="dot-3"></div>
+  </div>
+
+  <!-- PANEL 1: DOCUMENTAÇÃO -->
+  <div class="panel active" id="panel-1">
+    <div class="section-label">Etapa 1 de 2</div>
+    <div class="section-title">Documentação médica</div>
+    <div class="section-desc">Cole o conteúdo dos documentos médicos disponíveis. Quanto mais completa a documentação, mais precisa será a análise.</div>
+
+    <div class="info-box info">
+      <span>ℹ</span>
+      <div>Priorize o <strong>laudo pericial judicial</strong>, que possui maior valor probatório. Na ausência, use relatórios e laudos dos médicos assistentes.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><div class="card-icon">📋</div> Tipo de documento</div>
+      <div class="doc-types">
+        <button class="doc-type-btn active" onclick="this.classList.toggle('active')">Laudo Pericial Judicial</button>
+        <button class="doc-type-btn" onclick="this.classList.toggle('active')">Relatório Médico</button>
+        <button class="doc-type-btn" onclick="this.classList.toggle('active')">Laudo Médico Assistente</button>
+        <button class="doc-type-btn" onclick="this.classList.toggle('active')">Atestado Médico</button>
+        <button class="doc-type-btn" onclick="this.classList.toggle('active')">Outros</button>
+      </div>
+      <label for="doc-content">Conteúdo do documento <span class="tag">obrigatório</span></label>
+      <textarea id="doc-content" placeholder="Cole aqui o texto completo do laudo ou relatório médico. Inclua diagnóstico, CID, descrição das sequelas, grau de comprometimento funcional e quaisquer conclusões do perito ou médico assistente..."></textarea>
+      <div class="input-hint">Dica: quanto mais detalhes sobre as sequelas permanentes, graus de limitação funcional e conclusões do médico, melhor a qualidade da análise.</div>
+    </div>
+
+    <div class="card" id="doc2-card" style="display:none;">
+      <div class="card-title"><div class="card-icon">📄</div> Documento adicional</div>
+      <label for="doc-content-2">Conteúdo</label>
+      <textarea id="doc-content-2" placeholder="Cole aqui o segundo documento médico..."></textarea>
+    </div>
+
+    <button class="btn btn-outline" style="font-size:13px; margin-bottom:8px;" onclick="toggleDoc2()">
+      <span id="doc2-text">+ Adicionar segundo documento</span>
+    </button>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="goToPanel(2)">Próximo: Dados do Caso →</button>
+    </div>
+  </div>
+
+  <!-- PANEL 2: DADOS DO CASO -->
+  <div class="panel" id="panel-2">
+    <div class="section-label">Etapa 2 de 2</div>
+    <div class="section-title">Dados do caso</div>
+    <div class="section-desc">Informe detalhes sobre o evento e a atividade profissional do segurado para aprimorar a análise de nexo causal e capacidade laboral.</div>
+
+    <div class="card">
+      <div class="card-title"><div class="card-icon">⚡</div> Evento causador</div>
+      <div class="grid-2">
+        <div>
+          <label for="evento-tipo">Natureza do evento</label>
+          <select id="evento-tipo">
+            <option value="">— Selecione —</option>
+            <option value="acidente de trabalho">Acidente de trabalho</option>
+            <option value="acidente de qualquer natureza">Acidente de qualquer natureza</option>
+            <option value="doença profissional">Doença profissional</option>
+            <option value="doença do trabalho">Doença do trabalho</option>
+            <option value="não informado">Não informado nos documentos</option>
+          </select>
+        </div>
+        <div>
+          <label for="evento-data">Data aproximada (se conhecida)</label>
+          <input type="text" id="evento-data" placeholder="Ex.: março de 2021">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><div class="card-icon">👷</div> Atividade profissional</div>
+      <div class="grid-2">
+        <div>
+          <label for="profissao">Profissão / ocupação na época do evento</label>
+          <input type="text" id="profissao" placeholder="Ex.: pedreiro, motorista, digitador">
+        </div>
+        <div>
+          <label for="cbo">CBO (opcional)</label>
+          <input type="text" id="cbo" placeholder="Ex.: 7152-10">
+        </div>
+      </div>
+      <label for="atividade-desc">Descrição das atividades habituais (opcional)</label>
+      <textarea id="atividade-desc" style="min-height:80px;" placeholder="Descreva brevemente as atividades que o segurado exercia antes do acidente/adoecimento..."></textarea>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><div class="card-icon">📝</div> Observações adicionais</div>
+      <label for="obs">Há algum ponto específico que mereça atenção na análise?</label>
+      <textarea id="obs" style="min-height:80px;" placeholder="Ex.: o perito negou o benefício, mas o médico assistente atesta sequela permanente; já houve reabilitação profissional; segurado exerce atividade diferente atualmente..."></textarea>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-outline" onclick="goToPanel(1)">← Voltar</button>
+      <button class="btn btn-gold" onclick="runAnalysis()">⚡ Gerar Análise Jurídica</button>
+    </div>
+  </div>
+
+  <!-- PANEL 3: RESULTADO -->
+  <div class="panel" id="panel-3">
+    <div class="section-label">Parecer técnico-jurídico</div>
+    <div class="section-title">Resultado da análise</div>
+    <div class="section-desc">Análise fundamentada no art. 86 da Lei nº 8.213/1991 e no Anexo III do Decreto nº 3.048/1999.</div>
+
+    <div id="result-header-box" class="result-header"></div>
+    <div id="result-body" class="result-content"></div>
+
+    <div class="btn-row" style="justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+      <button class="copy-btn" onclick="copyResult()">📋 Copiar parecer completo</button>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-outline" onclick="goToPanel(2)">← Refazer</button>
+        <button class="btn btn-primary" onclick="newAnalysis()">Nova análise</button>
+      </div>
+    </div>
+
+    <div class="disclaimer">
+      Esta análise tem caráter técnico-auxiliar e foi gerada por inteligência artificial com base nos documentos fornecidos.<br>
+      Não substitui o julgamento do profissional do Direito responsável pelo caso.<br>
+      <strong>Mapa Previdenciário</strong> · acidente.mapaprev.com.br
+    </div>
+  </div>
+</main>
+
+<footer>
+  <strong style="color:rgba(255,255,255,0.6)">Mapa <span>Previdenciário</span></strong> · Análise de Auxílio-Acidente por IA · Art. 86, Lei nº 8.213/1991
+</footer>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loading">
+  <div class="loading-card">
+    <div class="spinner"></div>
+    <div class="loading-title">Analisando documentação...</div>
+    <div class="loading-step" id="ls-1">Lendo documentos médicos</div>
+    <div class="loading-step" id="ls-2">Verificando Anexo III</div>
+    <div class="loading-step" id="ls-3">Analisando nexo causal</div>
+    <div class="loading-step" id="ls-4">Avaliando capacidade laboral</div>
+    <div class="loading-step" id="ls-5">Redigindo parecer</div>
+  </div>
+</div>
+
+<script>
+let doc2Visible = false;
+let fullResultText = '';
+let loadingInterval = null;
+
+// ─── PANEL NAV ───────────────────────────────────────────────────────────────
+function goToPanel(n) {
+  if (n === 2 && !document.getElementById('doc-content').value.trim()) {
+    alert('Insira ao menos um documento médico antes de continuar.');
+    return;
+  }
+  document.querySelectorAll('.panel').forEach((p, i) => p.classList.toggle('active', i + 1 === n));
+  document.querySelectorAll('.step-tab').forEach((t, i) => {
+    t.classList.remove('active', 'done');
+    if (i + 1 === n) t.classList.add('active');
+    if (i + 1 < n) t.classList.add('done');
+  });
+  document.querySelectorAll('.progress-dot').forEach((d, i) => {
+    d.classList.toggle('active', i + 1 === n);
+    d.classList.toggle('done', i + 1 < n);
+  });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ─── DOC2 TOGGLE ─────────────────────────────────────────────────────────────
+function toggleDoc2() {
+  doc2Visible = !doc2Visible;
+  document.getElementById('doc2-card').style.display = doc2Visible ? 'block' : 'none';
+  document.getElementById('doc2-text').textContent = doc2Visible
+    ? '− Remover segundo documento' : '+ Adicionar segundo documento';
+}
+
+// ─── LOADING ─────────────────────────────────────────────────────────────────
+function startLoading() {
+  document.getElementById('loading').classList.add('open');
+  const steps = ['ls-1','ls-2','ls-3','ls-4','ls-5'];
+  steps.forEach(s => document.getElementById(s).classList.remove('active','done'));
+  document.getElementById('ls-1').classList.add('active');
+  let idx = 0;
+  loadingInterval = setInterval(() => {
+    if (idx > 0) {
+      document.getElementById(steps[idx - 1]).classList.remove('active');
+      document.getElementById(steps[idx - 1]).classList.add('done');
+    }
+    idx++;
+    if (idx < steps.length) document.getElementById(steps[idx]).classList.add('active');
+    else clearInterval(loadingInterval);
+  }, 2200);
+}
+function stopLoading() {
+  clearInterval(loadingInterval);
+  document.getElementById('loading').classList.remove('open');
+}
+
+// ─── BUILD PROMPT ────────────────────────────────────────────────────────────
+function buildPrompt() {
+  const doc1 = document.getElementById('doc-content').value.trim();
+  const doc2 = document.getElementById('doc-content-2').value.trim();
+  const eventoTipo = document.getElementById('evento-tipo').value;
+  const eventoData = document.getElementById('evento-data').value.trim();
+  const profissao = document.getElementById('profissao').value.trim();
+  const cbo = document.getElementById('cbo').value.trim();
+  const atividadeDesc = document.getElementById('atividade-desc').value.trim();
+  const obs = document.getElementById('obs').value.trim();
+
+  const docsSection = doc2 ? `DOCUMENTO 1:\n${doc1}\n\nDOCUMENTO 2:\n${doc2}` : `DOCUMENTO:\n${doc1}`;
+  const ctx = [
+    eventoTipo && `Natureza do evento: ${eventoTipo}`,
+    eventoData && `Data do evento: ${eventoData}`,
+    profissao && `Profissão na época do evento: ${profissao}${cbo ? ` (CBO: ${cbo})` : ''}`,
+    atividadeDesc && `Atividades habituais: ${atividadeDesc}`,
+    obs && `Observações do advogado: ${obs}`,
+  ].filter(Boolean).join('\n');
+
+  return `Você é um especialista em Direito Previdenciário brasileiro, com profundo conhecimento da Lei nº 8.213/1991, do Decreto nº 3.048/1999 e da jurisprudência do STJ e STF sobre auxílio-acidente (art. 86).
+
+Analise a documentação médica apresentada e emita um PARECER TÉCNICO-JURÍDICO completo sobre o direito do segurado ao auxílio-acidente.
+
+DOCUMENTAÇÃO MÉDICA:
+${docsSection}
+
+${ctx ? `DADOS ADICIONAIS DO CASO:\n${ctx}\n` : ''}
+CONTEXTO NORMATIVO:
+O auxílio-acidente é devido quando, após consolidação das lesões de acidente de qualquer natureza, doença profissional ou doença do trabalho, resultar sequela definitiva que implique:
+(a) enquadramento no Anexo III do Decreto nº 3.048/1999; OU
+(b) redução da capacidade de trabalho (residual):
+    - maior esforço/adaptação para a mesma atividade; OU
+    - impossibilidade da atividade habitual, mas não de outra após reabilitação.
+Não exige incapacidade total — basta redução parcial.
+
+Responda APENAS com JSON válido, sem texto fora do JSON:
+{
+  "conclusao_geral": "TEM DIREITO | POSSIVELMENTE TEM DIREITO | NÃO TEM DIREITO",
+  "sintese_executiva": "Parágrafo objetivo de 3 a 5 linhas resumindo o caso e a conclusão.",
+  "etapa1_extracao": "Evento causador, diagnóstico/CID, sequelas permanentes, grau de comprometimento funcional, atividade profissional. Registre ausências.",
+  "etapa2_anexoIII": "Análise de cada Quadro do Anexo III potencialmente aplicável (Quadros 1 a 9). Para cada um: cite quadro e alínea, confronte com os dados, conclua com fundamentação.",
+  "etapa3_residual": "Análise residual de redução da capacidade fora do Anexo III. Indique maior esforço/adaptação ou impossibilidade de retorno à atividade habitual.",
+  "etapa4_nexo": "Nexo causal: estabelecido / presumível / ausente / insuficiente. Justifique.",
+  "etapa5_recomendacoes": "Recomendações práticas ao advogado: documentos complementares, perícias adicionais, pontos a esclarecer.",
+  "fundamentacao_legal": "Dispositivos legais e jurisprudência aplicáveis ao caso."
+}`;
+}
+
+// ─── RUN ANALYSIS ────────────────────────────────────────────────────────────
+async function runAnalysis() {
+  if (!document.getElementById('doc-content').value.trim()) {
+    alert('Insira ao menos um documento médico.');
+    goToPanel(1);
+    return;
+  }
+  startLoading();
+  try {
+    const response = await fetch('/.netlify/functions/analisar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: buildPrompt() }),
+    });
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.error || `Erro ${response.status}`);
+    }
+
+    const data = await response.json();
+    stopLoading();
+
+    let parsed = null;
+    try {
+      const clean = data.result.replace(/```json\n?/g,'').replace(/```\n?/g,'').trim();
+      parsed = JSON.parse(clean);
+    } catch(_) {}
+
+    renderResult(parsed, data.result);
+    goToPanel(3);
+  } catch(e) {
+    stopLoading();
+    alert('Erro ao gerar análise: ' + e.message);
+  }
+}
+
+// ─── RENDER RESULT ───────────────────────────────────────────────────────────
+function renderResult(parsed, raw) {
+  const headerBox = document.getElementById('result-header-box');
+  const body = document.getElementById('result-body');
+
+  if (!parsed) {
+    fullResultText = raw;
+    headerBox.innerHTML = `<div style="font-size:14px;color:var(--ink-2);">Análise gerada. Veja o parecer completo abaixo.</div>`;
+    body.innerHTML = `<div class="result-section"><div class="result-section-body">${escHtml(raw)}</div></div>`;
+    return;
+  }
+
+  const c = parsed.conclusao_geral || '';
+  const cls = c.includes('NÃO') ? 'nao' : c.includes('POSSIVELMENTE') ? 'possivelmente' : 'sim';
+  headerBox.innerHTML = `
+    <div><div class="verdict-badge ${cls}">${c}</div></div>
+    <div style="flex:1;font-size:14px;line-height:1.65;color:var(--ink-2);">${escHtml(parsed.sintese_executiva || '')}</div>`;
+
+  const sections = [
+    { label: 'Etapa 1 — Extração e síntese das informações médicas', key: 'etapa1_extracao' },
+    { label: 'Etapa 2 — Enquadramento no Anexo III (Dec. 3.048/1999)', key: 'etapa2_anexoIII' },
+    { label: 'Etapa 3 — Redução da capacidade de trabalho (análise residual)', key: 'etapa3_residual' },
+    { label: 'Etapa 4 — Nexo causal', key: 'etapa4_nexo' },
+    { label: 'Recomendações ao advogado', key: 'etapa5_recomendacoes' },
+    { label: 'Fundamentação legal', key: 'fundamentacao_legal' },
+  ];
+
+  body.innerHTML = sections
+    .filter(s => parsed[s.key])
+    .map(s => `<div class="result-section">
+      <div class="result-section-title">${escHtml(s.label)}</div>
+      <div class="result-section-body">${escHtml(parsed[s.key])}</div>
+    </div>`).join('');
+
+  fullResultText = `PARECER — AUXÍLIO-ACIDENTE (Art. 86, Lei nº 8.213/1991)\nMapa Previdenciário · acidente.mapaprev.com.br\n\nCONCLUSÃO: ${c}\n\n${parsed.sintese_executiva || ''}\n\n---\nETAPA 1 — EXTRAÇÃO MÉDICA\n${parsed.etapa1_extracao || ''}\n\n---\nETAPA 2 — ENQUADRAMENTO NO ANEXO III\n${parsed.etapa2_anexoIII || ''}\n\n---\nETAPA 3 — ANÁLISE RESIDUAL\n${parsed.etapa3_residual || ''}\n\n---\nETAPA 4 — NEXO CAUSAL\n${parsed.etapa4_nexo || ''}\n\n---\nRECOMENDAÇÕES AO ADVOGADO\n${parsed.etapa5_recomendacoes || ''}\n\n---\nFUNDAMENTAÇÃO LEGAL\n${parsed.fundamentacao_legal || ''}\n\n---\nAnálise gerada pelo Mapa Previdenciário. Caráter técnico-auxiliar.`;
+}
+
+function escHtml(s) {
+  return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+}
+
+function copyResult() {
+  navigator.clipboard.writeText(fullResultText).then(() => {
+    const btn = event.currentTarget;
+    const orig = btn.textContent;
+    btn.textContent = '✓ Copiado!';
+    setTimeout(() => btn.textContent = orig, 2000);
+  });
+}
+
+function newAnalysis() {
+  ['doc-content','doc-content-2','evento-data','profissao','cbo','atividade-desc','obs'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.getElementById('evento-tipo').value = '';
+  fullResultText = '';
+  goToPanel(1);
+}
+</script>
+</body>
+</html>
